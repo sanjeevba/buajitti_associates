@@ -1,88 +1,65 @@
-import type { Metadata } from 'next/types'
+import type { Metadata } from 'next'
+import Link from 'next/link'
 
-import { CollectionArchive } from '@/components/CollectionArchive'
-import configPromise from '@payload-config'
-import { getPayload } from 'payload'
-import React from 'react'
+import { PageIntro } from '@/components/site/Shared'
+import { getSiteContent } from '@/lib/site-content'
+import { normalizeSearchQuery, searchSiteContent } from '@/lib/site-search'
 import { Search } from '@/search/Component'
-import PageClient from './page.client'
-import { CardPostData } from '@/components/Card'
+
+export const metadata: Metadata = {
+  title: 'Search',
+  description: 'Search our expertise, portfolio, team and contact information.',
+  robots: { index: false, follow: true },
+}
 
 type Args = {
-  searchParams: Promise<{
-    q: string
-  }>
+  searchParams: Promise<{ q?: string | string[] }>
 }
-export default async function Page({ searchParams: searchParamsPromise }: Args) {
-  const { q: query } = await searchParamsPromise
-  const payload = await getPayload({ config: configPromise })
 
-  const posts = await payload.find({
-    collection: 'search',
-    depth: 1,
-    limit: 12,
-    select: {
-      title: true,
-      slug: true,
-      categories: true,
-      meta: true,
-    },
-    // pagination: false reduces overhead if you don't need totalDocs
-    pagination: false,
-    ...(query
-      ? {
-          where: {
-            or: [
-              {
-                title: {
-                  like: query,
-                },
-              },
-              {
-                'meta.description': {
-                  like: query,
-                },
-              },
-              {
-                'meta.title': {
-                  like: query,
-                },
-              },
-              {
-                slug: {
-                  like: query,
-                },
-              },
-            ],
-          },
-        }
-      : {}),
-  })
+export default async function SearchPage({ searchParams }: Args) {
+  const query = normalizeSearchQuery((await searchParams).q)
+  const content = await getSiteContent()
+  const results = searchSiteContent(content, query)
 
   return (
-    <div className="pt-24 pb-24">
-      <PageClient />
-      <div className="container mb-16">
-        <div className="prose dark:prose-invert max-w-none text-center">
-          <h1 className="mb-8 lg:mb-16">Search</h1>
-
-          <div className="max-w-[50rem] mx-auto">
-            <Search />
-          </div>
+    <main id="main-content">
+      <PageIntro eyebrow="SEARCH THE SITE" title="What are you looking for?">
+        Find our expertise, projects, people and contact information.
+      </PageIntro>
+      <section className="site-section">
+        <div className="site-container search-page-content">
+          <Search key={query} defaultQuery={query} />
+          {query ? (
+            <>
+              <p className="search-summary" role="status">
+                {results.length} {results.length === 1 ? 'result' : 'results'} for “{query}”
+              </p>
+              {results.length > 0 ? (
+                <ul className="search-results" aria-label="Search results">
+                  {results.map((result) => (
+                    <li key={result.id} className="search-result">
+                      <span className="search-result-type">{result.type}</span>
+                      <h2>
+                        <Link href={result.href}>{result.title}</Link>
+                      </h2>
+                      <p>{result.description}</p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="search-empty">
+                  <h2>No results found.</h2>
+                  <p>Try a different name, a technology such as Power Apps, or a shorter search.</p>
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="search-empty">
+              Enter a keyword to search, such as Power Apps, a client name or a team member.
+            </p>
+          )}
         </div>
-      </div>
-
-      {posts.totalDocs > 0 ? (
-        <CollectionArchive posts={posts.docs as CardPostData[]} />
-      ) : (
-        <div className="container">No results found.</div>
-      )}
-    </div>
+      </section>
+    </main>
   )
-}
-
-export function generateMetadata(): Metadata {
-  return {
-    title: `Payload Website Template Search`,
-  }
 }

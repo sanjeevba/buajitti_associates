@@ -19,7 +19,7 @@ export default async function TeamPage() {
       <section className="site-section">
         <div className="site-container team-grid">
           {team.map((member) => (
-            <article className="team-profile" key={member.id}>
+            <article className="team-profile" key={member.id} id={`member-${member.id}`}>
               <div className="team-photo">
                 {member.photo ? (
                   <img src={member.photo} alt={member.photoAlt || member.name} loading="lazy" />

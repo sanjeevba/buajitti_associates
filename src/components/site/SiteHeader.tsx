@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { Menu, X } from 'lucide-react'
+import { Search } from '@/search/Component'
 
 const links = [
   { href: '/', label: 'Home' },
@@ -32,6 +33,7 @@ export function SiteHeader({ companyName }: { companyName: string }) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
+
   useEffect(() => {
     const close = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && open) {
@@ -42,21 +44,11 @@ export function SiteHeader({ companyName }: { companyName: string }) {
     window.addEventListener('keydown', close)
     return () => window.removeEventListener('keydown', close)
   }, [open])
+
   return (
     <header className="site-header">
       <div className="site-container header-inner">
         <Brand companyName={companyName} />
-        <button
-          ref={toggle}
-          type="button"
-          className="menu-toggle"
-          onClick={() => setOpen(!open)}
-          aria-controls="site-navigation"
-          aria-expanded={open}
-          aria-label={open ? 'Close navigation' : 'Open navigation'}
-        >
-          {open ? <X /> : <Menu />}
-        </button>
         <nav
           id="site-navigation"
           className={`site-nav${open ? ' is-open' : ''}`}
@@ -81,6 +73,22 @@ export function SiteHeader({ companyName }: { companyName: string }) {
             Contact us
           </Link>
         </nav>
+        <div className="header-actions">
+          <div className="header-search">
+            <Search compact onSubmit={() => setOpen(false)} />
+          </div>
+          <button
+            ref={toggle}
+            type="button"
+            className="menu-toggle"
+            onClick={() => setOpen(!open)}
+            aria-controls="site-navigation"
+            aria-expanded={open}
+            aria-label={open ? 'Close navigation' : 'Open navigation'}
+          >
+            {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+          </button>
+        </div>
       </div>
     </header>
   )

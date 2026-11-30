@@ -1,41 +1,40 @@
 'use client'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import React, { useState, useEffect } from 'react'
-import { useDebounce } from '@/utilities/useDebounce'
-import { useRouter } from 'next/navigation'
+import Form from 'next/form'
+import { Search as SearchIcon } from 'lucide-react'
+import { useId, type FormEventHandler } from 'react'
 
-export const Search: React.FC = () => {
-  const [value, setValue] = useState('')
-  const router = useRouter()
+type SearchProps = {
+  defaultQuery?: string
+  compact?: boolean
+  onSubmit?: FormEventHandler<HTMLFormElement>
+}
 
-  const debouncedValue = useDebounce(value)
-
-  useEffect(() => {
-    router.push(`/search${debouncedValue ? `?q=${debouncedValue}` : ''}`)
-  }, [debouncedValue, router])
-
+export function Search({ defaultQuery = '', compact = false, onSubmit }: SearchProps) {
+  const id = useId()
   return (
-    <div>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-        }}
-      >
-        <Label htmlFor="search" className="sr-only">
-          Search
-        </Label>
-        <Input
-          id="search"
-          onChange={(event) => {
-            setValue(event.target.value)
-          }}
-          placeholder="Search"
-        />
-        <button type="submit" className="sr-only">
-          submit
-        </button>
-      </form>
-    </div>
+    <Form
+      action="/search"
+      className={`site-search-form${compact ? ' site-search-form-compact' : ''}`}
+      role="search"
+      aria-label="Site search"
+      onSubmit={onSubmit}
+    >
+      <label htmlFor={id} className="sr-only">
+        Search the site
+      </label>
+      <input
+        id={id}
+        type="search"
+        name="q"
+        defaultValue={defaultQuery}
+        placeholder={compact ? 'Search the site…' : 'What are you looking for?'}
+        maxLength={200}
+        enterKeyHint="search"
+      />
+      <button type="submit" className="button">
+        <SearchIcon size={18} aria-hidden="true" />
+        <span className={compact ? 'sr-only' : undefined}>Search</span>
+      </button>
+    </Form>
   )
 }
